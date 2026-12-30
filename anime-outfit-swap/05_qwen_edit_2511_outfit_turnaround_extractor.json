@@ -1,0 +1,856 @@
+{
+  "last_node_id": 16,
+  "last_link_id": 16,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "Note",
+      "pos": [
+        990,
+        690
+      ],
+      "size": [
+        840,
+        230
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "使用说明（搭配 02 / 03 闭环换衣）",
+      "properties": {},
+      "widgets_values": [
+        "【05 · 二次元纯服装提取 → 无头隐形人台三视图设定表】\n1. 在 Picture 1 上传角色正面穿搭图（必选）；若有侧面/背面图可连入 image2 / image3（本工作流默认已接 1 张主图，下方图 2/图 3 留作按需连线）。\n2. 自动剥离原角色的脸部、发色、瞳色、皮肤与原图背景，在纯白棚拍底 (#FFFFFF) 上输出等比并排的「正面 / 90°侧面 / 背面」无头隐形人台立体空穿三视图（1280×800）。\n3. 下游无缝衔接换衣：\n   - 交给【03 Qwen-Edit 原图像素直锁换衣】：整张三视图直接接入 Picture 2，模型自动匹配目标角色朝向！\n   - 交给【02 SDXL 参考图试穿】：裁切出三视图中的正面（或背面）单视角再接入服装参考图，避免宽幅居中裁切变形。"
+      ],
+      "color": "#432",
+      "bgcolor": "#653"
+    },
+    {
+      "id": 2,
+      "type": "UnetLoaderGGUF",
+      "pos": [
+        65,
+        105
+      ],
+      "size": [
+        410,
+        80
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "MODEL",
+          "type": "MODEL",
+          "slot_index": 0,
+          "links": [
+            1
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "UnetLoaderGGUF"
+      },
+      "widgets_values": [
+        "qwen-image-edit-2511-Q3_K_M.gguf"
+      ],
+      "title": "加载 Qwen-Image-Edit-2511 GGUF"
+    },
+    {
+      "id": 3,
+      "type": "LoraLoaderModelOnly",
+      "pos": [
+        65,
+        215
+      ],
+      "size": [
+        410,
+        100
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "MODEL",
+          "type": "MODEL",
+          "slot_index": 0,
+          "links": [
+            2
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LoraLoaderModelOnly"
+      },
+      "widgets_values": [
+        "Qwen\\Qwen-Image-Edit-2511-Lightning-8steps-V1.0-bf16.safetensors",
+        1.0
+      ],
+      "title": "8 步 Lightning 加速 LoRA"
+    },
+    {
+      "id": 4,
+      "type": "ModelSamplingAuraFlow",
+      "pos": [
+        65,
+        345
+      ],
+      "size": [
+        410,
+        95
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "MODEL",
+          "type": "MODEL",
+          "slot_index": 0,
+          "links": [
+            3
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ModelSamplingAuraFlow"
+      },
+      "widgets_values": [
+        3.0,
+        "flow"
+      ],
+      "title": "AuraFlow 采样参数"
+    },
+    {
+      "id": 5,
+      "type": "CFGNorm",
+      "pos": [
+        65,
+        470
+      ],
+      "size": [
+        410,
+        95
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 3
+        }
+      ],
+      "outputs": [
+        {
+          "name": "patched_model",
+          "type": "MODEL",
+          "slot_index": 0,
+          "links": [
+            10
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "CFGNorm"
+      },
+      "widgets_values": [
+        1.0,
+        false
+      ],
+      "title": "CFGNorm 亮度稳定器"
+    },
+    {
+      "id": 6,
+      "type": "CLIPLoaderGGUF",
+      "pos": [
+        65,
+        695
+      ],
+      "size": [
+        410,
+        95
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "CLIP",
+          "type": "CLIP",
+          "slot_index": 0,
+          "links": [
+            4,
+            7
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "CLIPLoaderGGUF"
+      },
+      "widgets_values": [
+        "Qwen2.5-VL-7B-Instruct-Q4_K_M.gguf",
+        "qwen_image"
+      ],
+      "title": "加载 Qwen2.5-VL 7B 编码器"
+    },
+    {
+      "id": 7,
+      "type": "VAELoader",
+      "pos": [
+        65,
+        825
+      ],
+      "size": [
+        410,
+        75
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "VAE",
+          "type": "VAE",
+          "slot_index": 0,
+          "links": [
+            5,
+            8,
+            15
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "VAELoader"
+      },
+      "widgets_values": [
+        "qwen_image_vae.safetensors"
+      ],
+      "title": "加载 Qwen Image VAE"
+    },
+    {
+      "id": 8,
+      "type": "LoadImage",
+      "pos": [
+        565,
+        105
+      ],
+      "size": [
+        360,
+        240
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "slot_index": 0,
+          "links": [
+            6,
+            9
+          ]
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "slot_index": 1,
+          "links": []
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LoadImage"
+      },
+      "widgets_values": [
+        "outfit_front.png",
+        "image"
+      ],
+      "title": "Picture 1（必选）：原角色正面穿搭图"
+    },
+    {
+      "id": 9,
+      "type": "LoadImage",
+      "pos": [
+        565,
+        380
+      ],
+      "size": [
+        360,
+        210
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 4,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "slot_index": 0,
+          "links": []
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "slot_index": 1,
+          "links": []
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LoadImage"
+      },
+      "widgets_values": [
+        "outfit_side.png",
+        "image"
+      ],
+      "title": "Picture 2（可选）：侧面穿搭图（按需连入 image2）"
+    },
+    {
+      "id": 10,
+      "type": "LoadImage",
+      "pos": [
+        565,
+        625
+      ],
+      "size": [
+        360,
+        210
+      ],
+      "flags": {},
+      "order": 9,
+      "mode": 4,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "slot_index": 0,
+          "links": []
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "slot_index": 1,
+          "links": []
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LoadImage"
+      },
+      "widgets_values": [
+        "outfit_back.png",
+        "image"
+      ],
+      "title": "Picture 3（可选）：背面穿搭图（按需连入 image3）"
+    },
+    {
+      "id": 11,
+      "type": "TextEncodeQwenImageEditPlus",
+      "pos": [
+        1015,
+        105
+      ],
+      "size": [
+        440,
+        285
+      ],
+      "flags": {},
+      "order": 10,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 4
+        },
+        {
+          "name": "vae",
+          "type": "VAE",
+          "link": 5,
+          "shape": 7
+        },
+        {
+          "name": "image1",
+          "type": "IMAGE",
+          "link": 6,
+          "shape": 7
+        },
+        {
+          "name": "image2",
+          "type": "IMAGE",
+          "link": null,
+          "shape": 7
+        },
+        {
+          "name": "image3",
+          "type": "IMAGE",
+          "link": null,
+          "shape": 7
+        }
+      ],
+      "outputs": [
+        {
+          "name": "CONDITIONING",
+          "type": "CONDITIONING",
+          "slot_index": 0,
+          "links": [
+            11
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "TextEncodeQwenImageEditPlus"
+      },
+      "widgets_values": [
+        "Inspect the exact garment design, colors, fabric textures, seams, trim, patterns, collars, sleeves, belts, skirt or pants layers, legwear, and footwear directly visible in the subject in Picture 1, and create ONLY the complete clothing ensemble mounted on a sleek minimalist headless invisible ghost mannequin (strictly NO human head, NO face, NO hair, NO eyes, NO skin, NO hands) in three separate evenly spaced orthographic views side by side from left to right at identical scale: (1) straight-on front view on the left, (2) clean 90-degree side profile view in the center, and (3) straight-on back view on the right on a seamless pure solid white studio background (#FFFFFF). Keep faithful to the actual garment colors, fabric sheen, embroidery, and proportions shown in the reference image, while removing the original person's face, hair, skin, pose, and unrelated background. Generous clean spacing between views, zero overlapping garments, no text, no labels, no watermarks."
+      ],
+      "title": "无头人台纯服装三视图提取指令（可按需追加细节要求）",
+      "color": "#232",
+      "bgcolor": "#353"
+    },
+    {
+      "id": 12,
+      "type": "TextEncodeQwenImageEditPlus",
+      "pos": [
+        1015,
+        420
+      ],
+      "size": [
+        440,
+        105
+      ],
+      "flags": {},
+      "order": 11,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 7
+        },
+        {
+          "name": "vae",
+          "type": "VAE",
+          "link": 8,
+          "shape": 7
+        },
+        {
+          "name": "image1",
+          "type": "IMAGE",
+          "link": 9,
+          "shape": 7
+        },
+        {
+          "name": "image2",
+          "type": "IMAGE",
+          "link": null,
+          "shape": 7
+        },
+        {
+          "name": "image3",
+          "type": "IMAGE",
+          "link": null,
+          "shape": 7
+        }
+      ],
+      "outputs": [
+        {
+          "name": "CONDITIONING",
+          "type": "CONDITIONING",
+          "slot_index": 0,
+          "links": [
+            12
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "TextEncodeQwenImageEditPlus"
+      },
+      "widgets_values": [
+        ""
+      ],
+      "title": "空负向编码"
+    },
+    {
+      "id": 13,
+      "type": "EmptySD3LatentImage",
+      "pos": [
+        1015,
+        550
+      ],
+      "size": [
+        300,
+        95
+      ],
+      "flags": {},
+      "order": 12,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "LATENT",
+          "type": "LATENT",
+          "slot_index": 0,
+          "links": [
+            13
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "EmptySD3LatentImage"
+      },
+      "widgets_values": [
+        1280,
+        800,
+        1
+      ],
+      "title": "三视图 16:10 横幅尺寸 (1280×800)"
+    },
+    {
+      "id": 14,
+      "type": "KSampler",
+      "pos": [
+        1495,
+        130
+      ],
+      "size": [
+        310,
+        285
+      ],
+      "flags": {},
+      "order": 13,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 10
+        },
+        {
+          "name": "positive",
+          "type": "CONDITIONING",
+          "link": 11
+        },
+        {
+          "name": "negative",
+          "type": "CONDITIONING",
+          "link": 12
+        },
+        {
+          "name": "latent_image",
+          "type": "LATENT",
+          "link": 13
+        }
+      ],
+      "outputs": [
+        {
+          "name": "LATENT",
+          "type": "LATENT",
+          "slot_index": 0,
+          "links": [
+            14
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "KSampler"
+      },
+      "widgets_values": [
+        42,
+        "randomize",
+        8,
+        1.0,
+        "euler",
+        "simple",
+        1.0
+      ],
+      "title": "KSampler（8步 CFG=1.0）"
+    },
+    {
+      "id": 15,
+      "type": "VAEDecode",
+      "pos": [
+        1495,
+        455
+      ],
+      "size": [
+        220,
+        75
+      ],
+      "flags": {},
+      "order": 14,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "samples",
+          "type": "LATENT",
+          "link": 14
+        },
+        {
+          "name": "vae",
+          "type": "VAE",
+          "link": 15
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "slot_index": 0,
+          "links": [
+            16
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "VAEDecode"
+      },
+      "widgets_values": [],
+      "title": "VAE 解码"
+    },
+    {
+      "id": 16,
+      "type": "SaveImage",
+      "pos": [
+        1865,
+        160
+      ],
+      "size": [
+        360,
+        320
+      ],
+      "flags": {},
+      "order": 15,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 16
+        }
+      ],
+      "outputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "slot_index": 0,
+          "links": []
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "SaveImage"
+      },
+      "widgets_values": [
+        "anime_outfit_swap/05_outfit_turnaround"
+      ],
+      "title": "保存纯服装三视图设定表"
+    }
+  ],
+  "links": [
+    [
+      1,
+      2,
+      0,
+      3,
+      0,
+      "MODEL"
+    ],
+    [
+      2,
+      3,
+      0,
+      4,
+      0,
+      "MODEL"
+    ],
+    [
+      3,
+      4,
+      0,
+      5,
+      0,
+      "MODEL"
+    ],
+    [
+      4,
+      6,
+      0,
+      11,
+      0,
+      "CLIP"
+    ],
+    [
+      5,
+      7,
+      0,
+      11,
+      1,
+      "VAE"
+    ],
+    [
+      6,
+      8,
+      0,
+      11,
+      2,
+      "IMAGE"
+    ],
+    [
+      7,
+      6,
+      0,
+      12,
+      0,
+      "CLIP"
+    ],
+    [
+      8,
+      7,
+      0,
+      12,
+      1,
+      "VAE"
+    ],
+    [
+      9,
+      8,
+      0,
+      12,
+      2,
+      "IMAGE"
+    ],
+    [
+      10,
+      5,
+      0,
+      14,
+      0,
+      "MODEL"
+    ],
+    [
+      11,
+      11,
+      0,
+      14,
+      1,
+      "CONDITIONING"
+    ],
+    [
+      12,
+      12,
+      0,
+      14,
+      2,
+      "CONDITIONING"
+    ],
+    [
+      13,
+      13,
+      0,
+      14,
+      3,
+      "LATENT"
+    ],
+    [
+      14,
+      14,
+      0,
+      15,
+      0,
+      "LATENT"
+    ],
+    [
+      15,
+      7,
+      0,
+      15,
+      1,
+      "VAE"
+    ],
+    [
+      16,
+      15,
+      0,
+      16,
+      0,
+      "IMAGE"
+    ]
+  ],
+  "groups": [
+    {
+      "id": 1,
+      "title": "① Qwen-Image-Edit-2511 模型栈（与 03 完全共用零额外下载）",
+      "bounding": [
+        40,
+        40,
+        460,
+        620
+      ],
+      "color": "#2b5b84",
+      "font_size": 22,
+      "flags": {}
+    },
+    {
+      "id": 2,
+      "title": "② 上传 1~3 张不同角度的角色穿搭图（仅图 1 必选）",
+      "bounding": [
+        540,
+        40,
+        410,
+        820
+      ],
+      "color": "#3d6b4e",
+      "font_size": 22,
+      "flags": {}
+    },
+    {
+      "id": 3,
+      "title": "③ 纯服装正/侧/背三视图提取（1280×800 纯白底）",
+      "bounding": [
+        990,
+        40,
+        840,
+        620
+      ],
+      "color": "#8c3b6b",
+      "font_size": 22,
+      "flags": {}
+    }
+  ],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 0.72,
+      "offset": [
+        80,
+        120
+      ]
+    },
+    "workflow_name": "05_Qwen-Edit-2511_二次元纯服装提取（无头人台三视图设定表）",
+    "source": "xuan5683/draw-studio-workflows"
+  },
+  "version": 0.4
+}

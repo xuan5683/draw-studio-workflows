@@ -1,0 +1,294 @@
+{
+  "2": {
+    "class_type": "UnetLoaderGGUF",
+    "inputs": {
+      "unet_name": "qwen-image-edit-2511-Q3_K_M.gguf"
+    },
+    "_meta": {
+      "title": "加载 Qwen-Image-Edit-2511 GGUF（16GB 显存可用 Q3/Q4）"
+    }
+  },
+  "3": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "model": [
+        "2",
+        0
+      ],
+      "lora_name": "Qwen\\Qwen-Image-Edit-2511-Lightning-8steps-V1.0-bf16.safetensors",
+      "strength_model": 1.0
+    },
+    "_meta": {
+      "title": "8 步 Lightning 加速 LoRA（无此 LoRA 时可旁路并改 16 步 CFG=3.0）"
+    }
+  },
+  "4": {
+    "class_type": "ModelSamplingAuraFlow",
+    "inputs": {
+      "model": [
+        "3",
+        0
+      ],
+      "shift": 3.0,
+      "sampling": "flow"
+    },
+    "_meta": {
+      "title": "AuraFlow 采样参数（Lightning 用 shift=3.0）"
+    }
+  },
+  "5": {
+    "class_type": "CFGNorm",
+    "inputs": {
+      "model": [
+        "4",
+        0
+      ],
+      "strength": 1.0,
+      "pre_cfg": false
+    },
+    "_meta": {
+      "title": "CFGNorm 亮度/色彩稳定器"
+    }
+  },
+  "6": {
+    "class_type": "CLIPLoaderGGUF",
+    "inputs": {
+      "clip_name": "Qwen2.5-VL-7B-Instruct-Q4_K_M.gguf",
+      "type": "qwen_image"
+    },
+    "_meta": {
+      "title": "加载 Qwen2.5-VL 7B 多模态编码器（GGUF）"
+    }
+  },
+  "7": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "qwen_image_vae.safetensors"
+    },
+    "_meta": {
+      "title": "加载 Qwen Image VAE"
+    }
+  },
+  "8": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "character_input.png"
+    },
+    "_meta": {
+      "title": "Picture 1：待换衣的二次元角色原图（可选右键涂抹局部遮罩）"
+    }
+  },
+  "9": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "outfit_reference.png"
+    },
+    "_meta": {
+      "title": "Picture 2：目标服装参考图（支持单衣图或服装三视图；文字改衣可断开）"
+    }
+  },
+  "10": {
+    "class_type": "TextEncodeQwenImageEditPlus",
+    "inputs": {
+      "clip": [
+        "6",
+        0
+      ],
+      "prompt": "Look closely at Picture 1 (the target character and scene) and Picture 2 (the target outfit reference — Picture 2 may be a single garment photo, ghost mannequin, flat-lay, or a multi-view front/side/back outfit turnaround sheet). Dress the character in Picture 1 in the EXACT outfit, garment cut, silhouette, colors, fabric textures, patterns, collar, sleeves, skirt or pants, legwear, and footwear shown in Picture 2. If Picture 2 shows multiple views (front/side/back), automatically match the view corresponding to Picture 1's body angle, and NEVER copy Picture 2's white background, mannequin, or multi-view grid layout. Additional outfit & edit instructions: Transfer the outfit cleanly and naturally onto the anime character in Picture 1. Preserve all unmodified parts of Picture 1 (including face, identity, hairstyle, body pose, hands, held props, background environment, lighting brightness, and anime rendering style) without dimming or darkening the image.",
+      "vae": [
+        "7",
+        0
+      ],
+      "image1": [
+        "8",
+        0
+      ],
+      "image2": [
+        "9",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "正向多模态指令（直接指代 Picture 1 / Picture 2）"
+    }
+  },
+  "11": {
+    "class_type": "TextEncodeQwenImageEditPlus",
+    "inputs": {
+      "clip": [
+        "6",
+        0
+      ],
+      "prompt": "",
+      "vae": [
+        "7",
+        0
+      ],
+      "image1": [
+        "8",
+        0
+      ],
+      "image2": [
+        "9",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "空负向编码（8 步 CFG=1.0 保持留空）"
+    }
+  },
+  "12": {
+    "class_type": "EmptySD3LatentImage",
+    "inputs": {
+      "width": 896,
+      "height": 1152,
+      "batch_size": 1
+    },
+    "_meta": {
+      "title": "输出尺寸（32 倍数 · 总像素 ≤ 1MP）"
+    }
+  },
+  "13": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": [
+        "5",
+        0
+      ],
+      "seed": 42,
+      "steps": 8,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "positive": [
+        "10",
+        0
+      ],
+      "negative": [
+        "11",
+        0
+      ],
+      "latent_image": [
+        "12",
+        0
+      ],
+      "denoise": 1.0
+    },
+    "_meta": {
+      "title": "KSampler（8步 CFG=1.0 euler simple）"
+    }
+  },
+  "14": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "13",
+        0
+      ],
+      "vae": [
+        "7",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "VAE 解码"
+    }
+  },
+  "15": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "14",
+        0
+      ],
+      "filename_prefix": "anime_outfit_swap/03_qwen_full"
+    },
+    "_meta": {
+      "title": "输出 A：整图原图像素直锁换衣结果（无需涂遮罩）"
+    }
+  },
+  "16": {
+    "class_type": "GetImageSize",
+    "inputs": {
+      "image": [
+        "8",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "读取原图精确尺寸"
+    }
+  },
+  "17": {
+    "class_type": "ImageScale",
+    "inputs": {
+      "image": [
+        "14",
+        0
+      ],
+      "upscale_method": "lanczos",
+      "width": [
+        "16",
+        0
+      ],
+      "height": [
+        "16",
+        1
+      ],
+      "crop": "disabled"
+    },
+    "_meta": {
+      "title": "高质量缩放对齐原图分辨率"
+    }
+  },
+  "18": {
+    "class_type": "ImpactGaussianBlurMask",
+    "inputs": {
+      "mask": [
+        "8",
+        1
+      ],
+      "kernel_size": 8,
+      "sigma": 4.0
+    },
+    "_meta": {
+      "title": "局部选区遮罩羽化"
+    }
+  },
+  "19": {
+    "class_type": "ImageCompositeMasked",
+    "inputs": {
+      "destination": [
+        "8",
+        0
+      ],
+      "source": [
+        "17",
+        0
+      ],
+      "x": 0,
+      "y": 0,
+      "resize_source": false,
+      "mask": [
+        "18",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "选区回贴原图（仅涂抹遮罩时有效，选区外 0 改动）"
+    }
+  },
+  "20": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "19",
+        0
+      ],
+      "filename_prefix": "anime_outfit_swap/03_qwen_masked"
+    },
+    "_meta": {
+      "title": "输出 B：按局部遮罩无痕回贴原图结果"
+    }
+  }
+}

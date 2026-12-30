@@ -1,0 +1,932 @@
+{
+  "last_node_id": 17,
+  "last_link_id": 21,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "Note",
+      "pos": [
+        540,
+        640
+      ],
+      "size": [
+        960,
+        270
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "使用说明与避坑必读",
+      "properties": {},
+      "widgets_values": [
+        "【04 · MOSS-Image 二次元自然语言局部换衣（8 步极速）】\n1. 优势：无需背诵 Danbooru Tag，直接用流畅英文自然语言描述复杂服装版型、多层袖摆、印花图案或特定服饰文化（如汉服、洛丽塔、机能风夹克），且 8 步极速出图。\n2. 关键避坑（本项目踩坑总结）：\n   - 严禁像 SDXL 那样接入 INPAINT_MaskedFill(neutral) 中性灰置底！8 步 CFG=1.0 的 DiT/Flow 架构对大面积纯灰无结构可依附，会直接糊成一整块纯灰面！\n   - 不要接入 SDXL 专用 ControlNet 或 FaceDetailer（Flux2 16 通道 VAE 架构不兼容）。\n3. 如需 NSFW / 无审查换衣或去衣：选中左侧紫色「可选 Uncensored LoRA」节点按 Ctrl+B 解除旁路（Bypass）即可一键开启！\n4. 如追求极致 30 步精绘：将 UNET 换成 moss_image_sft_int8_convrot.safetensors，shift 改为 4.0，KSampler 改为 steps=30、cfg=3.0。"
+      ],
+      "color": "#432",
+      "bgcolor": "#653"
+    },
+    {
+      "id": 2,
+      "type": "UNETLoader",
+      "pos": [
+        65,
+        105
+      ],
+      "size": [
+        410,
+        85
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "MODEL",
+          "type": "MODEL",
+          "slot_index": 0,
+          "links": [
+            1
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "UNETLoader"
+      },
+      "widgets_values": [
+        "Moss\\moss_image_sft_turbo_int8_convrot.safetensors",
+        "default"
+      ],
+      "title": "加载 MOSS-Image SFT Turbo (int8)"
+    },
+    {
+      "id": 3,
+      "type": "CLIPLoader",
+      "pos": [
+        65,
+        220
+      ],
+      "size": [
+        410,
+        105
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "CLIP",
+          "type": "CLIP",
+          "slot_index": 0,
+          "links": [
+            3
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "CLIPLoader"
+      },
+      "widgets_values": [
+        "Moss\\moss_te_heretic_full_int8_convrot.safetensors",
+        "moss_image",
+        "default"
+      ],
+      "title": "加载 MOSS 文本编码器 (type=moss_image)"
+    },
+    {
+      "id": 4,
+      "type": "VAELoader",
+      "pos": [
+        65,
+        355
+      ],
+      "size": [
+        410,
+        75
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "VAE",
+          "type": "VAE",
+          "slot_index": 0,
+          "links": [
+            9,
+            17
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "VAELoader"
+      },
+      "widgets_values": [
+        "flux2-vae.safetensors"
+      ],
+      "title": "加载 Flux2 VAE（16 通道）"
+    },
+    {
+      "id": 5,
+      "type": "ModelSamplingAuraFlow",
+      "pos": [
+        65,
+        460
+      ],
+      "size": [
+        410,
+        95
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "MODEL",
+          "type": "MODEL",
+          "slot_index": 0,
+          "links": [
+            2
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ModelSamplingAuraFlow"
+      },
+      "widgets_values": [
+        3.0,
+        "flow"
+      ],
+      "title": "MOSS Flow 采样配置（Turbo 用 shift=3.0）"
+    },
+    {
+      "id": 6,
+      "type": "LoraLoader",
+      "pos": [
+        65,
+        700
+      ],
+      "size": [
+        410,
+        125
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 4,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 2
+        },
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 3
+        }
+      ],
+      "outputs": [
+        {
+          "name": "MODEL",
+          "type": "MODEL",
+          "slot_index": 0,
+          "links": [
+            4
+          ]
+        },
+        {
+          "name": "CLIP",
+          "type": "CLIP",
+          "slot_index": 1,
+          "links": [
+            6,
+            7
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LoraLoader"
+      },
+      "widgets_values": [
+        "Moss\\MOSS-Image-NSFW-Uncensored-LoRA.safetensors",
+        1.0,
+        1.0
+      ],
+      "title": "【可选】MOSS Uncensored LoRA（默认旁路 · Ctrl+B 启用）",
+      "color": "#424",
+      "bgcolor": "#636"
+    },
+    {
+      "id": 7,
+      "type": "DifferentialDiffusion",
+      "pos": [
+        65,
+        580
+      ],
+      "size": [
+        410,
+        80
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 4
+        }
+      ],
+      "outputs": [
+        {
+          "name": "MODEL",
+          "type": "MODEL",
+          "slot_index": 0,
+          "links": [
+            12
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "DifferentialDiffusion"
+      },
+      "widgets_values": [
+        1.0
+      ],
+      "title": "差分扩散（平滑过渡）"
+    },
+    {
+      "id": 8,
+      "type": "LoadImage",
+      "pos": [
+        565,
+        105
+      ],
+      "size": [
+        360,
+        320
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "slot_index": 0,
+          "links": [
+            8,
+            18
+          ]
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "slot_index": 1,
+          "links": [
+            5
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LoadImage"
+      },
+      "widgets_values": [
+        "character_input.png",
+        "image"
+      ],
+      "title": "加载待换衣原图（右键→遮罩编辑器涂白衣物）"
+    },
+    {
+      "id": 9,
+      "type": "ImpactGaussianBlurMask",
+      "pos": [
+        565,
+        465
+      ],
+      "size": [
+        360,
+        105
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "mask",
+          "type": "MASK",
+          "link": 5
+        }
+      ],
+      "outputs": [
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "slot_index": 0,
+          "links": [
+            11,
+            20
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ImpactGaussianBlurMask"
+      },
+      "widgets_values": [
+        8,
+        4.0
+      ],
+      "title": "柔和羽化遮罩"
+    },
+    {
+      "id": 10,
+      "type": "CLIPTextEncode",
+      "pos": [
+        1025,
+        105
+      ],
+      "size": [
+        420,
+        175
+      ],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 6
+        }
+      ],
+      "outputs": [
+        {
+          "name": "CONDITIONING",
+          "type": "CONDITIONING",
+          "slot_index": 0,
+          "links": [
+            13
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "CLIPTextEncode"
+      },
+      "widgets_values": [
+        "High quality detailed anime illustration. The character is wearing an elegant navy blue and white sailor-style jacket with crisp gold trim, a pleated plaid skirt, and delicate satin ribbon bow at the collar, with natural cloth folds and lighting seamlessly matching the rest of the illustration."
+      ],
+      "title": "自然语言正向提示词（英文完整句描写新服装）",
+      "color": "#232",
+      "bgcolor": "#353"
+    },
+    {
+      "id": 11,
+      "type": "CLIPTextEncode",
+      "pos": [
+        1025,
+        310
+      ],
+      "size": [
+        420,
+        90
+      ],
+      "flags": {},
+      "order": 10,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 7
+        }
+      ],
+      "outputs": [
+        {
+          "name": "CONDITIONING",
+          "type": "CONDITIONING",
+          "slot_index": 0,
+          "links": [
+            14
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "CLIPTextEncode"
+      },
+      "widgets_values": [
+        ""
+      ],
+      "title": "空负向提示词（8步 CFG=1.0 保持留空）"
+    },
+    {
+      "id": 12,
+      "type": "VAEEncode",
+      "pos": [
+        1025,
+        435
+      ],
+      "size": [
+        220,
+        75
+      ],
+      "flags": {},
+      "order": 11,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "pixels",
+          "type": "IMAGE",
+          "link": 8
+        },
+        {
+          "name": "vae",
+          "type": "VAE",
+          "link": 9
+        }
+      ],
+      "outputs": [
+        {
+          "name": "LATENT",
+          "type": "LATENT",
+          "slot_index": 0,
+          "links": [
+            10
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "VAEEncode"
+      },
+      "widgets_values": [],
+      "title": "原图直编（跳过中性灰）"
+    },
+    {
+      "id": 13,
+      "type": "SetLatentNoiseMask",
+      "pos": [
+        1275,
+        435
+      ],
+      "size": [
+        235,
+        85
+      ],
+      "flags": {},
+      "order": 12,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "samples",
+          "type": "LATENT",
+          "link": 10
+        },
+        {
+          "name": "mask",
+          "type": "MASK",
+          "link": 11
+        }
+      ],
+      "outputs": [
+        {
+          "name": "LATENT",
+          "type": "LATENT",
+          "slot_index": 0,
+          "links": [
+            15
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "SetLatentNoiseMask"
+      },
+      "widgets_values": [],
+      "title": "绑定局部重绘遮罩"
+    },
+    {
+      "id": 14,
+      "type": "KSampler",
+      "pos": [
+        1545,
+        105
+      ],
+      "size": [
+        320,
+        285
+      ],
+      "flags": {},
+      "order": 13,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 12
+        },
+        {
+          "name": "positive",
+          "type": "CONDITIONING",
+          "link": 13
+        },
+        {
+          "name": "negative",
+          "type": "CONDITIONING",
+          "link": 14
+        },
+        {
+          "name": "latent_image",
+          "type": "LATENT",
+          "link": 15
+        }
+      ],
+      "outputs": [
+        {
+          "name": "LATENT",
+          "type": "LATENT",
+          "slot_index": 0,
+          "links": [
+            16
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "KSampler"
+      },
+      "widgets_values": [
+        42,
+        "randomize",
+        8,
+        1.0,
+        "euler",
+        "sgm_uniform",
+        0.88
+      ],
+      "title": "KSampler（8步 CFG=1.0 euler sgm_uniform）"
+    },
+    {
+      "id": 15,
+      "type": "VAEDecode",
+      "pos": [
+        1545,
+        425
+      ],
+      "size": [
+        220,
+        75
+      ],
+      "flags": {},
+      "order": 14,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "samples",
+          "type": "LATENT",
+          "link": 16
+        },
+        {
+          "name": "vae",
+          "type": "VAE",
+          "link": 17
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "slot_index": 0,
+          "links": [
+            19
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "VAEDecode"
+      },
+      "widgets_values": [],
+      "title": "VAE 解码"
+    },
+    {
+      "id": 16,
+      "type": "ImageCompositeMasked",
+      "pos": [
+        1545,
+        530
+      ],
+      "size": [
+        320,
+        125
+      ],
+      "flags": {},
+      "order": 15,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "destination",
+          "type": "IMAGE",
+          "link": 18
+        },
+        {
+          "name": "source",
+          "type": "IMAGE",
+          "link": 19
+        },
+        {
+          "name": "mask",
+          "type": "MASK",
+          "link": 20,
+          "shape": 7
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "slot_index": 0,
+          "links": [
+            21
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ImageCompositeMasked"
+      },
+      "widgets_values": [
+        0,
+        0,
+        false
+      ],
+      "title": "原图无损回贴（选区外 0 改动）"
+    },
+    {
+      "id": 17,
+      "type": "SaveImage",
+      "pos": [
+        1940,
+        220
+      ],
+      "size": [
+        330,
+        320
+      ],
+      "flags": {},
+      "order": 16,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 21
+        }
+      ],
+      "outputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "slot_index": 0,
+          "links": []
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "SaveImage"
+      },
+      "widgets_values": [
+        "anime_outfit_swap/04_moss_local"
+      ],
+      "title": "保存 MOSS 换衣结果"
+    }
+  ],
+  "links": [
+    [
+      1,
+      2,
+      0,
+      5,
+      0,
+      "MODEL"
+    ],
+    [
+      2,
+      5,
+      0,
+      6,
+      0,
+      "MODEL"
+    ],
+    [
+      3,
+      3,
+      0,
+      6,
+      1,
+      "CLIP"
+    ],
+    [
+      4,
+      6,
+      0,
+      7,
+      0,
+      "MODEL"
+    ],
+    [
+      5,
+      8,
+      1,
+      9,
+      0,
+      "MASK"
+    ],
+    [
+      6,
+      6,
+      1,
+      10,
+      0,
+      "CLIP"
+    ],
+    [
+      7,
+      6,
+      1,
+      11,
+      0,
+      "CLIP"
+    ],
+    [
+      8,
+      8,
+      0,
+      12,
+      0,
+      "IMAGE"
+    ],
+    [
+      9,
+      4,
+      0,
+      12,
+      1,
+      "VAE"
+    ],
+    [
+      10,
+      12,
+      0,
+      13,
+      0,
+      "LATENT"
+    ],
+    [
+      11,
+      9,
+      0,
+      13,
+      1,
+      "MASK"
+    ],
+    [
+      12,
+      7,
+      0,
+      14,
+      0,
+      "MODEL"
+    ],
+    [
+      13,
+      10,
+      0,
+      14,
+      1,
+      "CONDITIONING"
+    ],
+    [
+      14,
+      11,
+      0,
+      14,
+      2,
+      "CONDITIONING"
+    ],
+    [
+      15,
+      13,
+      0,
+      14,
+      3,
+      "LATENT"
+    ],
+    [
+      16,
+      14,
+      0,
+      15,
+      0,
+      "LATENT"
+    ],
+    [
+      17,
+      4,
+      0,
+      15,
+      1,
+      "VAE"
+    ],
+    [
+      18,
+      8,
+      0,
+      16,
+      0,
+      "IMAGE"
+    ],
+    [
+      19,
+      15,
+      0,
+      16,
+      1,
+      "IMAGE"
+    ],
+    [
+      20,
+      9,
+      0,
+      16,
+      2,
+      "MASK"
+    ],
+    [
+      21,
+      16,
+      0,
+      17,
+      0,
+      "IMAGE"
+    ]
+  ],
+  "groups": [
+    {
+      "id": 1,
+      "title": "① MOSS-Image SFT Turbo 模型栈（8步极速 DiT）",
+      "bounding": [
+        40,
+        40,
+        460,
+        620
+      ],
+      "color": "#2b5b84",
+      "font_size": 22,
+      "flags": {}
+    },
+    {
+      "id": 2,
+      "title": "② 原图上传与遮罩羽化（严禁接中性灰置底！）",
+      "bounding": [
+        540,
+        40,
+        420,
+        560
+      ],
+      "color": "#3d6b4e",
+      "font_size": 22,
+      "flags": {}
+    },
+    {
+      "id": 3,
+      "title": "③ 自然语言换衣提示词 & 采样无损回贴",
+      "bounding": [
+        1000,
+        40,
+        900,
+        620
+      ],
+      "color": "#6b4c8a",
+      "font_size": 22,
+      "flags": {}
+    }
+  ],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 0.72,
+      "offset": [
+        80,
+        120
+      ]
+    },
+    "workflow_name": "04_MOSS_二次元自然语言局部换衣（8步极速DiT·防灰面避坑版）",
+    "source": "xuan5683/draw-studio-workflows"
+  },
+  "version": 0.4
+}
